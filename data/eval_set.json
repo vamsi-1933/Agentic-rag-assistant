@@ -1,0 +1,102 @@
+[
+  {
+    "question": "How does Reciprocal Rank Fusion work?",
+    "gold_answer": "RRF merges ranked lists using sum of 1/(k+rank) with k=60.",
+    "gold_chunks": ["c0014"]
+  },
+  {
+    "question": "Why is BM25 used with dense retrieval?",
+    "gold_answer": "BM25 catches exact terms and identifiers while dense catches semantics; combined via RRF.",
+    "gold_chunks": ["c0012", "c0013"]
+  },
+  {
+    "question": "What is QLoRA and why does it reduce memory?",
+    "gold_answer": "QLoRA loads base model in 4-bit and trains LoRA adapters, fitting 7B on 16GB GPU.",
+    "gold_chunks": ["c0042"]
+  },
+  {
+    "question": "What is Retrieval-Augmented Generation?",
+    "gold_answer": "RAG combines retrieval with LLM generation over external documents.",
+    "gold_chunks": ["c0000"]
+  },
+  {
+    "question": "What are common RAG failure modes?",
+    "gold_answer": "Retrieval miss, context dilution, and unsupported claims.",
+    "gold_chunks": ["c0002"]
+  },
+  {
+    "question": "What is an embedding?",
+    "gold_answer": "An embedding maps text to a dense vector where similar text is close together.",
+    "gold_chunks": ["c0003"]
+  },
+  {
+    "question": "What are strengths and weaknesses of dense vector retrieval?",
+    "gold_answer": "Handles paraphrases but similarity is not relevance and can miss exact IDs.",
+    "gold_chunks": ["c0006", "c0007"]
+  },
+  {
+    "question": "What is BM25?",
+    "gold_answer": "BM25 ranks documents using term frequency and inverse document frequency.",
+    "gold_chunks": ["c0009"]
+  },
+  {
+    "question": "What is a cross-encoder reranker?",
+    "gold_answer": "A cross-encoder scores query and chunk together for more accurate relevance than bi-encoders.",
+    "gold_chunks": ["c0015"]
+  },
+  {
+    "question": "What is agentic RAG?",
+    "gold_answer": "Agentic RAG treats retrieval as a loop of planning, retrieval, grading, rewriting, answering, and verifying.",
+    "gold_chunks": ["c0017"]
+  },
+  {
+    "question": "What are the core nodes in a LangGraph RAG agent?",
+    "gold_answer": "Planner, Retriever, Grader, Query Rewriter, Answerer, Verifier.",
+    "gold_chunks": ["c0019"]
+  },
+  {
+    "question": "Why chunk documents?",
+    "gold_answer": "LLMs have context limits and retrieval works best on focused passages.",
+    "gold_chunks": ["c0021"]
+  },
+  {
+    "question": "What is Recall@K?",
+    "gold_answer": "Fraction of questions where a gold chunk appears in the top K retrieved chunks.",
+    "gold_chunks": ["c0026"]
+  },
+  {
+    "question": "What is faithfulness in RAG evaluation?",
+    "gold_answer": "Every claim in the answer is supported by the retrieved context.",
+    "gold_chunks": ["c0027"]
+  },
+  {
+    "question": "What are input and output guardrails?",
+    "gold_answer": "Input guardrails block prompt injection and PII; output guardrails verify claims are grounded.",
+    "gold_chunks": ["c0030"]
+  },
+  {
+    "question": "Why are citations important?",
+    "gold_answer": "Every claim should include an inline citation so users can verify answers.",
+    "gold_chunks": ["c0031"]
+  },
+  {
+    "question": "What are the routing policies in LLM routing?",
+    "gold_answer": "Always-Cheap, Always-Strong, and Auto-Router.",
+    "gold_chunks": ["c0034"]
+  },
+  {
+    "question": "How does caching reduce cost?",
+    "gold_answer": "Cache hits return in milliseconds at zero cost.",
+    "gold_chunks": ["c0035"]
+  },
+  {
+    "question": "What is LoRA?",
+    "gold_answer": "LoRA freezes base weights and trains small low-rank adapter matrices.",
+    "gold_chunks": ["c0039"]
+  },
+  {
+    "question": "Why evaluate a fine-tuned model against base and API models?",
+    "gold_answer": "To compare accuracy, format validity, cost, and latency.",
+    "gold_chunks": ["c0043"]
+  }
+]

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: agentic-rag-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: MONGO_DB_NAME
+        value: agentic_rag
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CHEAP_MODEL
+        value: gemini/gemini-3.5-flash-lite
+      - key: STRONG_MODEL
+        value: gemini/gemini-3.5-flash-lite
+      - key: CHROMA_DIR
+        value: ./chroma_db
