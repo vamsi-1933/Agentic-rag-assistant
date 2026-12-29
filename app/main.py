@@ -1,5 +1,4 @@
 import time
-import uuid
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,16 +7,20 @@ from app.db import init_db, close_db, get_mongo_db
 from app.schemas import AskRequest, AskResponse
 from app.agents.graph import build_graph
 from app.logger import save_trace
-from app.config import settings
 
 graph = None
 
 
+def get_graph():
+    global graph
+    if graph is None:
+        graph = build_graph()
+    return graph
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global graph
     await init_db()
-    graph = build_graph()
     yield
     await close_db()
 
@@ -41,7 +44,7 @@ async def health():
 @app.post("/v1/ask", response_model=AskResponse)
 async def ask(req: AskRequest):
     start = time.perf_counter()
-    state = graph.invoke({"question": req.question, "rewrite_count": 0})
+    state = get_graph().invoke({"question": req.question, "rewrite_count": 0})
     latency_ms = round((time.perf_counter() - start) * 1000, 1)
 
     trace_id = await save_trace(req.question, state, latency_ms)
@@ -84,7 +87,10 @@ async def get_eval_report():
     db = get_mongo_db()
     doc = await db.rag_eval_reports.find_one({}, {"_id": 0})
     if not doc:
-        raise HTTPException(status_code=404, detail="No eval report found. Run scripts/eval_rag.py first.")
+        raise HTTPException(
+            status_code=404,
+            detail="No eval report found. Run scripts/eval_rag.py first.",
+        )
     if "timestamp" in doc and hasattr(doc["timestamp"], "isoformat"):
         doc["timestamp"] = doc["timestamp"].isoformat()
     return doc

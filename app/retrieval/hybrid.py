@@ -1,3 +1,4 @@
+import gc
 from functools import lru_cache
 from sentence_transformers import CrossEncoder
 from app.retrieval.bm25_index import bm25_search
@@ -13,7 +14,6 @@ def _get_reranker():
 
 
 def _rrf_fuse(lists, k=RRF_K):
-    """lists: list of ranked lists of dicts with 'chunk_id'. Returns fused list."""
     scores = {}
     store = {}
 
@@ -41,11 +41,16 @@ def _rerank(query: str, candidates):
         c["rerank_score"] = float(s)
 
     candidates = sorted(candidates, key=lambda x: x["rerank_score"], reverse=True)
+
+    # Free memory after each call (critical on 512MB Render)
+    del reranker
+    _get_reranker.cache_clear()
+    gc.collect()
+
     return candidates
 
 
 def hybrid_retrieve(query: str, top_k: int = 5):
-    """Full hybrid retrieval: BM25 + dense + RRF + cross-encoder rerank."""
     bm25_hits = bm25_search(query, k=10)
     dense_hits = chroma_search(query, k=10)
     fused = _rrf_fuse([bm25_hits, dense_hits])[:20]

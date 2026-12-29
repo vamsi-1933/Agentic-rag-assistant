@@ -1,3 +1,6 @@
+import torch
+torch.set_num_threads(1)
+
 import chromadb
 from sentence_transformers import SentenceTransformer
 from app.config import settings
@@ -13,11 +16,11 @@ def _init():
     global _client, _collection, _embedder
     if _collection is not None:
         return
+
     _client = chromadb.PersistentClient(path=settings.CHROMA_DIR)
     _collection = _client.get_or_create_collection(name=_COLLECTION_NAME)
     _embedder = SentenceTransformer("all-MiniLM-L6-v2")
 
-    # Populate once if empty
     if _collection.count() == 0:
         chunks = load_chunks()
         texts = [c["text"] for c in chunks]
@@ -36,7 +39,6 @@ def _init():
 
 
 def chroma_search(query: str, k: int = 10):
-    """Return list of {chunk_id, text, title, doc_id, score}."""
     _init()
     q_emb = _embedder.encode([query]).tolist()
     res = _collection.query(
