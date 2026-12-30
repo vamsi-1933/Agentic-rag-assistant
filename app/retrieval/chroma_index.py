@@ -1,57 +1,43 @@
-import chromadb
-from chromadb.config import Settings as ChromaSettings
-from fastembed import TextEmbedding
-from app.config import settings
+import numpy as np
+from model2vec import StaticModel
 from app.retrieval.chunk_store import load_chunks
 
-_client = None
-_collection = None
-_embedder = None
-_COLLECTION_NAME = "kb_chunks"
+_model = None
+_embeddings = None
+_chunks = None
 
 
 def _init():
-    global _client, _collection, _embedder
-    if _collection is not None:
+    global _model, _embeddings, _chunks
+    if _embeddings is not None:
         return
 
-    _client = chromadb.PersistentClient(
-        path=settings.CHROMA_DIR,
-        settings=ChromaSettings(anonymized_telemetry=False),
-    )
-    _collection = _client.get_or_create_collection(name=_COLLECTION_NAME)
-    _embedder = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+    _chunks = load_chunks()
+    _model = StaticModel.from_pretrained("minishlab/potion-base-8M")
 
-    if _collection.count() == 0:
-        chunks = load_chunks()
-        texts = [c["text"] for c in chunks]
-        ids = [c["chunk_id"] for c in chunks]
-        metadatas = [{"doc_id": c["doc_id"], "title": c["title"]} for c in chunks]
-        embeddings = [e.tolist() for e in _embedder.embed(texts)]
-        _collection.add(
-            documents=texts, ids=ids, metadatas=metadatas, embeddings=embeddings
-        )
+    texts = [c["text"] for c in _chunks]
+    _embeddings = np.array(_model.encode(texts), dtype=np.float32)
+    # normalize for cosine similarity
+    norms = np.linalg.norm(_embeddings, axis=1, keepdims=True)
+    _embeddings = _embeddings / np.clip(norms, 1e-8, None)
 
 
 def chroma_search(query: str, k: int = 10):
+    """Kept function name for compatibility with hybrid.py."""
     _init()
-    q_emb = [next(_embedder.embed([query])).tolist()]
-    res = _collection.query(
-        query_embeddings=q_emb,
-        n_results=k,
-        include=["documents", "metadatas", "distances"],
-    )
+    q = np.array(_model.encode([query])[0], dtype=np.float32)
+    q = q / max(np.linalg.norm(q), 1e-8)
+    scores = _embeddings @ q
+
+    idx = np.argsort(scores)[::-1][:k]
     out = []
-    for i in range(len(res["ids"][0])):
-        cid = res["ids"][0][i]
-        doc = res["documents"][0][i]
-        meta = res["metadatas"][0][i]
-        dist = res["distances"][0][i]
+    for i in idx:
+        c = _chunks[i]
         out.append({
-            "chunk_id": cid,
-            "doc_id": meta.get("doc_id"),
-            "title": meta.get("title"),
-            "text": doc,
-            "score": float(1.0 / (1.0 + dist)),
+            "chunk_id": c["chunk_id"],
+            "doc_id": c["doc_id"],
+            "title": c["title"],
+            "text": c["text"],
+            "score": float(scores[i]),
         })
     return out
