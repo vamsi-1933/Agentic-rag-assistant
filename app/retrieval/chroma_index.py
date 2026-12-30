@@ -26,16 +26,10 @@ def _init():
         chunks = load_chunks()
         texts = [c["text"] for c in chunks]
         ids = [c["chunk_id"] for c in chunks]
-        metadatas = [
-            {"doc_id": c["doc_id"], "title": c["title"]}
-            for c in chunks
-        ]
+        metadatas = [{"doc_id": c["doc_id"], "title": c["title"]} for c in chunks]
         embeddings = [e.tolist() for e in _embedder.embed(texts)]
         _collection.add(
-            documents=texts,
-            ids=ids,
-            metadatas=metadatas,
-            embeddings=embeddings,
+            documents=texts, ids=ids, metadatas=metadatas, embeddings=embeddings
         )
 
 
@@ -47,19 +41,17 @@ def chroma_search(query: str, k: int = 10):
         n_results=k,
         include=["documents", "metadatas", "distances"],
     )
-
     out = []
     for i in range(len(res["ids"][0])):
         cid = res["ids"][0][i]
         doc = res["documents"][0][i]
         meta = res["metadatas"][0][i]
         dist = res["distances"][0][i]
-        score = 1.0 / (1.0 + dist)
         out.append({
             "chunk_id": cid,
             "doc_id": meta.get("doc_id"),
             "title": meta.get("title"),
             "text": doc,
-            "score": float(score),
+            "score": float(1.0 / (1.0 + dist)),
         })
     return out

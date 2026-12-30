@@ -1,18 +1,21 @@
 import gc
 import os
 from functools import lru_cache
-from fastembed.rerank.cross_encoder import TextCrossEncoder
 from app.retrieval.bm25_index import bm25_search
 from app.retrieval.chroma_index import chroma_search
 
-RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
 RRF_K = 60
 DISABLE_RERANK = os.getenv("DISABLE_RERANK", "true").lower() == "true"
 
-
-@lru_cache(maxsize=1)
-def _get_reranker():
-    return TextCrossEncoder(model_name=RERANK_MODEL)
+if not DISABLE_RERANK:
+    from fastembed.rerank.cross_encoder import TextCrossEncoder
+    RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
+    @lru_cache(maxsize=1)
+    def _get_reranker():
+        return TextCrossEncoder(model_name=RERANK_MODEL)
+else:
+    def _get_reranker():
+        return None
 
 
 def _rrf_fuse(lists, k=RRF_K):
