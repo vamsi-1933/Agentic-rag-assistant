@@ -1,4 +1,5 @@
 import gc
+import os
 from functools import lru_cache
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 from app.retrieval.bm25_index import bm25_search
@@ -6,6 +7,7 @@ from app.retrieval.chroma_index import chroma_search
 
 RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
 RRF_K = 60
+DISABLE_RERANK = os.getenv("DISABLE_RERANK", "true").lower() == "true"
 
 
 @lru_cache(maxsize=1)
@@ -16,14 +18,12 @@ def _get_reranker():
 def _rrf_fuse(lists, k=RRF_K):
     scores = {}
     store = {}
-
     for lst in lists:
         for rank, item in enumerate(lst, start=1):
             cid = item["chunk_id"]
             scores[cid] = scores.get(cid, 0.0) + 1.0 / (k + rank)
             if cid not in store:
                 store[cid] = item
-
     fused = []
     for cid, score in sorted(scores.items(), key=lambda x: x[1], reverse=True):
         item = dict(store[cid])
@@ -33,15 +33,16 @@ def _rrf_fuse(lists, k=RRF_K):
 
 
 def _rerank(query: str, candidates):
-    reranker = _get_reranker()
-    pairs = [(query, c["text"]) for c in candidates]
-    scores = list(reranker.rerank(query, [c["text"] for c in candidates]))
+    if DISABLE_RERANK:
+        for c in candidates:
+            c["rerank_score"] = c.get("rrf_score", 0.0)
+        return sorted(candidates, key=lambda x: x["rerank_score"], reverse=True)
 
+    reranker = _get_reranker()
+    scores = list(reranker.rerank(query, [c["text"] for c in candidates]))
     for c, s in zip(candidates, scores):
         c["rerank_score"] = float(s)
-
     candidates = sorted(candidates, key=lambda x: x["rerank_score"], reverse=True)
-
     del reranker
     _get_reranker.cache_clear()
     gc.collect()
