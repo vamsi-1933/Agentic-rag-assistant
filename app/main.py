@@ -8,6 +8,9 @@ from app.schemas import AskRequest, AskResponse
 from app.agents.graph import build_graph
 from app.logger import save_trace
 
+from fastapi.responses import JSONResponse
+from fastapi import Request
+
 graph = None
 
 
@@ -34,6 +37,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.exception_handler(Exception)
+async def catch_all_exception(request: Request, exc: Exception):
+    origin = request.headers.get("Origin")
+    headers = {}
+    if origin:
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Internal Server Error: {str(exc)}"},
+        headers=headers,
+    )
 
 @app.get("/health")
 async def health():
