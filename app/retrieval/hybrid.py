@@ -1,16 +1,16 @@
 import gc
 from functools import lru_cache
-from sentence_transformers import CrossEncoder
+from fastembed.rerank.cross_encoder import TextCrossEncoder
 from app.retrieval.bm25_index import bm25_search
 from app.retrieval.chroma_index import chroma_search
 
-RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
 RRF_K = 60
 
 
 @lru_cache(maxsize=1)
 def _get_reranker():
-    return CrossEncoder(RERANK_MODEL)
+    return TextCrossEncoder(model_name=RERANK_MODEL)
 
 
 def _rrf_fuse(lists, k=RRF_K):
@@ -35,18 +35,16 @@ def _rrf_fuse(lists, k=RRF_K):
 def _rerank(query: str, candidates):
     reranker = _get_reranker()
     pairs = [(query, c["text"]) for c in candidates]
-    scores = reranker.predict(pairs)
+    scores = list(reranker.rerank(query, [c["text"] for c in candidates]))
 
     for c, s in zip(candidates, scores):
         c["rerank_score"] = float(s)
 
     candidates = sorted(candidates, key=lambda x: x["rerank_score"], reverse=True)
 
-    # Free memory after each call (critical on 512MB Render)
     del reranker
     _get_reranker.cache_clear()
     gc.collect()
-
     return candidates
 
 

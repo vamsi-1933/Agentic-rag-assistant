@@ -1,8 +1,6 @@
-import torch
-torch.set_num_threads(1)
-
 import chromadb
-from sentence_transformers import SentenceTransformer
+from chromadb.config import Settings as ChromaSettings
+from fastembed import TextEmbedding
 from app.config import settings
 from app.retrieval.chunk_store import load_chunks
 
@@ -17,9 +15,12 @@ def _init():
     if _collection is not None:
         return
 
-    _client = chromadb.PersistentClient(path=settings.CHROMA_DIR)
+    _client = chromadb.PersistentClient(
+        path=settings.CHROMA_DIR,
+        settings=ChromaSettings(anonymized_telemetry=False),
+    )
     _collection = _client.get_or_create_collection(name=_COLLECTION_NAME)
-    _embedder = SentenceTransformer("all-MiniLM-L6-v2")
+    _embedder = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
 
     if _collection.count() == 0:
         chunks = load_chunks()
@@ -29,7 +30,7 @@ def _init():
             {"doc_id": c["doc_id"], "title": c["title"]}
             for c in chunks
         ]
-        embeddings = _embedder.encode(texts, show_progress_bar=True).tolist()
+        embeddings = [e.tolist() for e in _embedder.embed(texts)]
         _collection.add(
             documents=texts,
             ids=ids,
@@ -40,7 +41,7 @@ def _init():
 
 def chroma_search(query: str, k: int = 10):
     _init()
-    q_emb = _embedder.encode([query]).tolist()
+    q_emb = [next(_embedder.embed([query])).tolist()]
     res = _collection.query(
         query_embeddings=q_emb,
         n_results=k,

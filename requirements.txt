@@ -6,7 +6,7 @@ python-dotenv==1.0.1
 litellm
 motor==3.6.0
 chromadb
-sentence-transformers
+fastembed
 rank-bm25
 langgraph
 langchain-core
